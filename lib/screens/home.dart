@@ -10,7 +10,13 @@ import 'add.dart';
 class HomeScreen extends StatelessWidget {
   final VoidCallback onOpenInbox;
   final VoidCallback onOpenReports;
-  const HomeScreen({super.key, required this.onOpenInbox, required this.onOpenReports});
+  final VoidCallback onOpenLending;
+  const HomeScreen({
+    super.key,
+    required this.onOpenInbox,
+    required this.onOpenReports,
+    required this.onOpenLending,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -120,6 +126,58 @@ class HomeScreen extends StatelessWidget {
                         style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
                     subtitle: const Text('Tap to review and confirm', style: TextStyle(fontSize: 12)),
                     trailing: const Icon(Icons.chevron_right),
+                  ),
+                ),
+              ],
+              if (s.toReceive > 0 || s.toPay > 0) ...[
+                const SizedBox(height: 12),
+                Material(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(14),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(14),
+                    onTap: onOpenLending,
+                    child: Padding(
+                      padding: const EdgeInsets.all(14),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 38,
+                            height: 38,
+                            decoration: cardBox(color: const Color(0xFFEEF5F4), radius: 10),
+                            child: const Icon(Icons.handshake_outlined, color: C.teal, size: 20),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text('Lending', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
+                                const SizedBox(height: 2),
+                                Text.rich(
+                                  TextSpan(
+                                    style: const TextStyle(fontSize: 12, color: C.muted),
+                                    children: [
+                                      const TextSpan(text: 'To receive '),
+                                      TextSpan(
+                                        text: money(s.toReceive),
+                                        style: const TextStyle(color: C.green, fontWeight: FontWeight.w600),
+                                      ),
+                                      const TextSpan(text: '  ·  To pay '),
+                                      TextSpan(
+                                        text: money(s.toPay),
+                                        style: const TextStyle(color: C.orange, fontWeight: FontWeight.w600),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const Icon(Icons.chevron_right),
+                        ],
+                      ),
+                    ),
                   ),
                 ),
               ],

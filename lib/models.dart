@@ -118,3 +118,112 @@ class Txn {
         raw: (j['raw'] as String?) ?? '',
       );
 }
+
+// ---------------------------------------------------------------------------
+// Money lending
+// ---------------------------------------------------------------------------
+
+enum LoanDir { lent, borrowed }
+
+class Repayment {
+  final double amount;
+  final DateTime date;
+  const Repayment({required this.amount, required this.date});
+
+  Map<String, dynamic> toJson() => {'amount': amount, 'date': date.millisecondsSinceEpoch};
+
+  factory Repayment.fromJson(Map<String, dynamic> j) => Repayment(
+        amount: (j['amount'] as num).toDouble(),
+        date: DateTime.fromMillisecondsSinceEpoch(j['date'] as int),
+      );
+}
+
+class Loan {
+  final String id;
+  final LoanDir dir;
+  final String person;
+  final double amount;
+  final DateTime date;
+  final DateTime? due;
+  final String note;
+  final List<Repayment> repayments;
+  final bool closed;
+
+  const Loan({
+    required this.id,
+    required this.dir,
+    required this.person,
+    required this.amount,
+    required this.date,
+    this.due,
+    this.note = '',
+    this.repayments = const [],
+    this.closed = false,
+  });
+
+  bool get isLent => dir == LoanDir.lent;
+  double get repaid => repayments.fold<double>(0, (a, r) => a + r.amount);
+  double get outstanding {
+    if (closed) return 0;
+    final v = amount - repaid;
+    return v < 0 ? 0 : v;
+  }
+
+  bool get settled => closed || outstanding <= 0.0005;
+
+  bool get overdue {
+    final d = due;
+    if (settled || d == null) return false;
+    final now = DateTime.now();
+    return d.isBefore(DateTime(now.year, now.month, now.day));
+  }
+
+  Loan copyWith({
+    LoanDir? dir,
+    String? person,
+    double? amount,
+    DateTime? date,
+    DateTime? due,
+    bool clearDue = false,
+    String? note,
+    List<Repayment>? repayments,
+    bool? closed,
+  }) =>
+      Loan(
+        id: id,
+        dir: dir ?? this.dir,
+        person: person ?? this.person,
+        amount: amount ?? this.amount,
+        date: date ?? this.date,
+        due: clearDue ? null : (due ?? this.due),
+        note: note ?? this.note,
+        repayments: repayments ?? this.repayments,
+        closed: closed ?? this.closed,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'dir': dir.name,
+        'person': person,
+        'amount': amount,
+        'date': date.millisecondsSinceEpoch,
+        'due': due?.millisecondsSinceEpoch,
+        'note': note,
+        'repayments': repayments.map((r) => r.toJson()).toList(),
+        'closed': closed,
+      };
+
+  factory Loan.fromJson(Map<String, dynamic> j) => Loan(
+        id: j['id'] as String,
+        dir: j['dir'] == 'borrowed' ? LoanDir.borrowed : LoanDir.lent,
+        person: (j['person'] as String?) ?? '',
+        amount: (j['amount'] as num).toDouble(),
+        date: DateTime.fromMillisecondsSinceEpoch(j['date'] as int),
+        due: j['due'] == null ? null : DateTime.fromMillisecondsSinceEpoch(j['due'] as int),
+        note: (j['note'] as String?) ?? '',
+        repayments: ((j['repayments'] as List<dynamic>?) ?? const [])
+            .map((e) => Repayment.fromJson(Map<String, dynamic>.from(e as Map)))
+            .toList(),
+        closed: (j['closed'] as bool?) ?? false,
+      );
+}

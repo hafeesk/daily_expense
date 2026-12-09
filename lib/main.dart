@@ -4,6 +4,7 @@ import 'capture_service.dart';
 import 'screens/add.dart';
 import 'screens/home.dart';
 import 'screens/inbox.dart';
+import 'screens/lending.dart';
 import 'screens/reports.dart';
 import 'screens/voice.dart';
 import 'store.dart';
@@ -75,8 +76,13 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
       body: IndexedStack(
         index: _index,
         children: [
-          HomeScreen(onOpenInbox: () => _go(1), onOpenReports: () => _go(2)),
+          HomeScreen(
+            onOpenInbox: () => _go(1),
+            onOpenLending: () => _go(2),
+            onOpenReports: () => _go(3),
+          ),
           const InboxScreen(),
+          const LendingScreen(),
           const ReportsScreen(),
         ],
       ),
@@ -120,6 +126,11 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
                 child: const Icon(Icons.inbox_outlined),
               ),
               label: 'Inbox',
+            ),
+            const NavigationDestination(
+              icon: Icon(Icons.handshake_outlined),
+              selectedIcon: Icon(Icons.handshake),
+              label: 'Lending',
             ),
             const NavigationDestination(
               icon: Icon(Icons.bar_chart_outlined),

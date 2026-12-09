@@ -16,6 +16,7 @@ class AppStore extends ChangeNotifier {
 
   List<Txn> txns = [];
   List<Txn> pending = [];
+  List<Loan> loans = [];
   final List<String> _seen = [];
 
   String currency = 'OMR';
@@ -28,6 +29,7 @@ class AppStore extends ChangeNotifier {
     _prefs = p;
     txns = _decode(p.getString('txns'));
     pending = _decode(p.getString('pending'));
+    loans = _decodeLoans(p.getString('loans'));
     _seen
       ..clear()
       ..addAll(p.getStringList('seen') ?? const <String>[]);
@@ -50,6 +52,18 @@ class AppStore extends ChangeNotifier {
     }
   }
 
+  List<Loan> _decodeLoans(String? s) {
+    if (s == null || s.isEmpty) return [];
+    try {
+      final list = jsonDecode(s) as List<dynamic>;
+      return list
+          .map((e) => Loan.fromJson(Map<String, dynamic>.from(e as Map)))
+          .toList();
+    } catch (_) {
+      return [];
+    }
+  }
+
   Future<void> _save() async {
     final p = _prefs;
     if (p == null) return;
@@ -58,6 +72,7 @@ class AppStore extends ChangeNotifier {
     }
     await p.setString('txns', jsonEncode(txns.map((t) => t.toJson()).toList()));
     await p.setString('pending', jsonEncode(pending.map((t) => t.toJson()).toList()));
+    await p.setString('loans', jsonEncode(loans.map((l) => l.toJson()).toList()));
     await p.setStringList('seen', _seen);
     await p.setString('currency', currency);
     await p.setInt('decimals', decimals);
@@ -74,7 +89,49 @@ class AppStore extends ChangeNotifier {
   void _sort() {
     txns.sort((a, b) => b.date.compareTo(a.date));
     pending.sort((a, b) => b.date.compareTo(a.date));
+    loans.sort((a, b) => b.date.compareTo(a.date));
   }
+
+  // ---- money lending ----
+  void addLoan(Loan l) {
+    loans.add(l);
+    _changed();
+  }
+
+  void updateLoan(Loan l) {
+    final i = loans.indexWhere((x) => x.id == l.id);
+    if (i >= 0) loans[i] = l;
+    _changed();
+  }
+
+  void deleteLoan(String id) {
+    loans.removeWhere((l) => l.id == id);
+    _changed();
+  }
+
+  void addRepayment(String loanId, Repayment r) {
+    final i = loans.indexWhere((x) => x.id == loanId);
+    if (i < 0) return;
+    loans[i] = loans[i].copyWith(repayments: [...loans[i].repayments, r]);
+    _changed();
+  }
+
+  Loan? loanById(String id) {
+    for (final l in loans) {
+      if (l.id == id) return l;
+    }
+    return null;
+  }
+
+  double get toReceive => loans
+      .where((l) => l.dir == LoanDir.lent)
+      .fold<double>(0, (a, l) => a + l.outstanding);
+
+  double get toPay => loans
+      .where((l) => l.dir == LoanDir.borrowed)
+      .fold<double>(0, (a, l) => a + l.outstanding);
+
+  List<String> get people => {...loans.map((l) => l.person).where((p) => p.isNotEmpty)}.toList();
 
   String newId() =>
       '${DateTime.now().microsecondsSinceEpoch}${_rand.nextInt(1000)}';

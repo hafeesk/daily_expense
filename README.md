@@ -5,6 +5,7 @@ Tracks expenses and income from:
 - **Card / bank app notifications** – live, once notification access is allowed
 - **Manual entry** – + button
 - **Voice** – mic button; Malayalam (ml-IN) or English, with Malayalam detection
+- **Lending** – money you lent or borrowed: per-person balances, due dates, overdue alerts, part repayments, copy-a-reminder
 
 Reports: income vs expense **difference** (month by month, 6-month chart) and **most expenses** by category with a month filter.
 
