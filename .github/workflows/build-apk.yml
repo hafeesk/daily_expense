@@ -5,6 +5,9 @@ on:
     branches: [main, master]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -36,3 +39,14 @@ jobs:
         with:
           name: daily-expense-apk
           path: build/app/outputs/flutter-apk/app-release.apk
+
+      - name: Publish release (direct download link)
+        run: cp build/app/outputs/flutter-apk/app-release.apk DailyExpense.apk
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: Daily Expense v1.0.${{ github.run_number }}
+          body: Install DailyExpense.apk on your Android phone.
+          files: DailyExpense.apk
+          make_latest: true
